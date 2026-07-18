@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectrum Self-Reflection Quiz</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --card: #ffffff;
+    --ink: #2b2b33;
+    --muted: #71717d;
+    --accent: #6c5ce7;
+    --accent-soft: #edeafd;
+    --border: #e4e2dc;
+    --good: #2eaa6e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171c;
+      --card: #212129;
+      --ink: #e8e8ee;
+      --muted: #9a9aa8;
+      --accent: #8f82f2;
+      --accent-soft: #2d2a45;
+      --border: #34343e;
+      --good: #46c98b;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+    line-height: 1.5;
+  }
+  .wrap { width: 100%; max-width: 640px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  h1 { font-size: 1.5rem; margin-bottom: .75rem; }
+  h2 { font-size: 1.15rem; margin-bottom: .5rem; }
+  p.muted { color: var(--muted); font-size: .95rem; margin-bottom: .75rem; }
+  .disclaimer {
+    background: var(--accent-soft);
+    border-radius: 10px;
+    padding: .9rem 1rem;
+    font-size: .88rem;
+    margin: 1rem 0;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: .7rem 1.1rem;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  button:active { transform: scale(.98); }
+  .primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .primary:hover { background: var(--accent); opacity: .9; }
+  /* progress */
+  .progress-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: .85rem; color: var(--muted); margin-bottom: .5rem;
+  }
+  .bar {
+    height: 8px; border-radius: 99px; background: var(--border);
+    overflow: hidden; margin-bottom: 1.5rem;
+  }
+  .bar > div {
+    height: 100%; background: var(--accent); width: 0%;
+    transition: width .25s ease; border-radius: 99px;
+  }
+  .domain-tag {
+    display: inline-block;
+    font-size: .75rem; font-weight: 600; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--accent);
+    background: var(--accent-soft);
+    padding: .25rem .6rem; border-radius: 99px; margin-bottom: 1rem;
+  }
+  .question { font-size: 1.2rem; font-weight: 600; min-height: 4.2rem; margin-bottom: 1.5rem; }
+  .options { display: grid; gap: .55rem; }
+  .options button {
+    text-align: left; width: 100%; font-size: .98rem;
+  }
+  .options button.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+  .nav { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+  .nav button:disabled { opacity: .4; cursor: default; }
+  .nav button:disabled:hover { border-color: var(--border); background: var(--card); }
+  /* results */
+  .score-big { font-size: 2.6rem; font-weight: 700; }
+  .band-label { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; }
+  .spectrum {
+    position: relative; height: 16px; border-radius: 99px; margin: 1.25rem 0 .4rem;
+    background: linear-gradient(90deg, #2eaa6e, #e2c437, #e2842f, #6c5ce7);
+  }
+  .spectrum .marker {
+    position: absolute; top: -6px; width: 4px; height: 28px;
+    background: var(--ink); border-radius: 2px; transform: translateX(-50%);
+  }
+  .spectrum-labels {
+    display: flex; justify-content: space-between;
+    font-size: .75rem; color: var(--muted); margin-bottom: 1.5rem;
+  }
+  .domain-row { margin-bottom: .8rem; }
+  .domain-row .label {
+    display: flex; justify-content: space-between;
+    font-size: .88rem; margin-bottom: .25rem;
+  }
+  .domain-row .track { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .domain-row .fill { height: 100%; background: var(--accent); border-radius: 99px; }
+  .hidden { display: none; }
+  .center { text-align: center; }
+  footer { text-align: center; font-size: .78rem; color: var(--muted); margin-top: 1.25rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- INTRO -->
+  <div class="card" id="intro">
+    <h1>Spectrum Self-Reflection Quiz</h1>
+    <p class="muted">100 statements &middot; rate each from Strongly Agree to Strongly Disagree &middot; about 10&ndash;15 minutes.</p>
+    <div class="disclaimer">
+      <strong>This is not a diagnostic tool.</strong> It's a self-reflection
+      questionnaire inspired by the style of autism screening instruments. Only a
+      qualified clinician can diagnose autism. Whatever your result, treat it as a
+      starting point for reflection &mdash; nothing more. Your answers never leave
+      this page.
+    </div>
+    <p class="muted">Answer honestly based on how you actually are, not how you'd like to be. There are no right or wrong answers.</p>
+    <div class="center" style="margin-top:1.25rem">
+      <button class="primary" onclick="startQuiz()">Start the quiz</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="card hidden" id="quiz">
+    <div class="progress-row">
+      <span id="counter">Question 1 of 100</span>
+      <span id="pct">0%</span>
+    </div>
+    <div class="bar"><div id="fill"></div></div>
+    <span class="domain-tag" id="domain"></span>
+    <div class="question" id="qtext"></div>
+    <div class="options" id="opts"></div>
+    <div class="nav">
+      <button id="back" onclick="goBack()">&larr; Back</button>
+      <button id="skipnote" disabled>Select an answer to continue</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card hidden" id="results">
+    <h1>Your Results</h1>
+    <div class="center">
+      <div class="score-big"><span id="score"></span><span style="font-size:1.2rem;color:var(--muted)"> / 400</span></div>
+      <div class="band-label" id="band"></div>
+    </div>
+    <div class="spectrum"><div class="marker" id="marker"></div></div>
+    <div class="spectrum-labels">
+      <span>Fewer traits</span><span>More traits</span>
+    </div>
+    <p class="muted" id="bandtext"></p>
+    <h2 style="margin-top:1.5rem">Domain breakdown</h2>
+    <p class="muted">Where your traits concentrate (each domain scored 0&ndash;40).</p>
+    <div id="domains"></div>
+    <div class="disclaimer">
+      <strong>Reminder:</strong> this is self-reflection, not diagnosis. If these
+      results resonate with you, a conversation with a clinician or a formal
+      assessment is the reliable next step.
+    </div>
+    <div class="center" style="margin-top:1rem">
+      <button onclick="restart()">Retake the quiz</button>
+    </div>
+  </div>
+
+  <footer>No tracking, no data collection &mdash; everything stays in your browser.</footer>
+</div>
+
+<script>
+// Each item: [text, reversed]. Reversed items flip the scale so agreement
+// doesn't always point the same direction.
+const DOMAINS = [
+  "Social Interaction", "Communication Style", "Reading People",
+  "Routines & Sameness", "Focused Interests", "Sensory Sensitivities",
+  "Repetitive Behaviors", "Executive Function", "Masking", "Thinking Style"
+];
+
+const QUESTIONS = [
+  // 1. Social Interaction
+  ["I find it hard to know when it's my turn to speak in a conversation.", false],
+  ["Group conversations move too fast for me to join in comfortably.", false],
+  ["I often don't notice when someone wants to end a conversation.", false],
+  ["I find small talk easy and enjoyable.", true],
+  ["I prefer socializing one-on-one rather than in groups.", false],
+  ["After socializing, I usually feel drained and need time alone to recover.", false],
+  ["I've been told I stand too close or too far from people.", false],
+  ["I can usually tell when I've said something that upset someone.", true],
+  ["I rehearse conversations in my head before I have them.", false],
+  ["I find it exhausting to keep eye contact while listening.", false],
+  // 2. Communication Style
+  ["I tend to take things people say literally.", false],
+  ["I struggle to understand sarcasm unless the tone is obvious.", false],
+  ["I easily pick up on hints instead of needing things spelled out.", true],
+  ["I give more detail than people seem to want.", false],
+  ["I've been told I sound \"flat\" or \"monotone\" when I speak.", false],
+  ["I find it hard to start conversations, even when I want to.", false],
+  ["I often don't know how to end a conversation gracefully.", false],
+  ["Jokes based on wordplay make sense to me more than jokes based on social situations.", false],
+  ["I prefer written communication over phone calls.", false],
+  ["I find it easy to \"read between the lines\" in what people say.", true],
+  // 3. Reading People
+  ["I find it hard to tell what someone is feeling from their face.", false],
+  ["People's tone of voice doesn't always match what I think they mean.", false],
+  ["I can usually sense the mood of a room as soon as I walk in.", true],
+  ["I care deeply about others but struggle to show it the \"expected\" way.", false],
+  ["I sometimes miss when a friend needs emotional support.", false],
+  ["I understand facts about emotions better than I feel them \"in the moment.\"", false],
+  ["I've been told I react the \"wrong\" way to news (too calm, too intense).", false],
+  ["I instinctively know what to say to comfort someone.", true],
+  ["I find fictional characters' motivations confusing.", false],
+  ["I need people to tell me directly how they feel rather than guessing.", false],
+  // 4. Routines & Sameness
+  ["Unexpected changes to my plans upset me more than they seem to upset others.", false],
+  ["I have strong routines and feel uneasy when they're broken.", false],
+  ["I enjoy being spontaneous and going with the flow.", true],
+  ["I like to do things the same way each time.", false],
+  ["I plan out my day in detail and dislike deviating from it.", false],
+  ["Traveling to new places is stressful mostly because of the unpredictability.", false],
+  ["I eat the same foods or meals repeatedly and am content doing so.", false],
+  ["A change in someone else's routine can throw off my whole day.", false],
+  ["I get anxious when I don't know exactly what to expect.", false],
+  ["I adapt quickly and easily when plans change last minute.", true],
+  // 5. Focused Interests
+  ["I have one or a few topics I could talk about for hours.", false],
+  ["When I'm interested in something, I want to know everything about it.", false],
+  ["I collect or organize things related to my interests in great depth.", false],
+  ["My interests are broad and I rarely go deep on any one thing.", true],
+  ["I lose track of time completely when absorbed in something I love.", false],
+  ["I've been told I talk about my interests more than others want to hear.", false],
+  ["My interests have stayed remarkably consistent over the years.", false],
+  ["I find comfort in learning the \"rules\" or systems behind things.", false],
+  ["I'd rather go deep on one hobby than sample many.", false],
+  ["I notice patterns and details in my interests that others overlook.", false],
+  // 6. Sensory Sensitivities
+  ["Certain sounds are unbearable to me even when others don't mind them.", false],
+  ["Bright or fluorescent lights bother me more than they seem to bother others.", false],
+  ["Some clothing textures or tags are so uncomfortable I can't wear them.", false],
+  ["I rarely notice background noise, smells, or lighting.", true],
+  ["Strong smells can make me feel ill or overwhelmed.", false],
+  ["I get overwhelmed in busy, crowded, or loud environments.", false],
+  ["Certain food textures make eating difficult regardless of taste.", false],
+  ["I notice small sounds (a clock, a hum) that others don't seem to hear.", false],
+  ["I seek out specific sensations (pressure, textures, repetitive motion) to feel calm.", false],
+  ["Being touched unexpectedly makes me flinch or feel uncomfortable.", false],
+  // 7. Repetitive Behaviors
+  ["I do repetitive movements (rocking, tapping, fidgeting) to feel calm.", false],
+  ["I repeat words, phrases, or sounds because it feels good or soothing.", false],
+  ["I sit still easily and rarely feel the urge to move or fidget.", true],
+  ["When stressed, I have a specific physical action that helps me cope.", false],
+  ["I count, order, or arrange things without really deciding to.", false],
+  ["I have habits or \"rituals\" I feel I have to complete.", false],
+  ["Repetition (a song on loop, re-watching a show) is deeply comforting to me.", false],
+  ["I notice I move or fidget more when I'm excited or overwhelmed.", false],
+  ["I have particular ways of organizing my space that must stay just so.", false],
+  ["Certain repetitive activities help me think more clearly.", false],
+  // 8. Executive Function
+  ["I find it hard to start tasks even when I know they're important.", false],
+  ["Switching from one activity to another is difficult for me.", false],
+  ["I manage my time and priorities easily.", true],
+  ["Big multi-step tasks feel overwhelming unless I break them down.", false],
+  ["I lose track of time and am often late despite trying not to be.", false],
+  ["I struggle to organize my belongings or workspace.", false],
+  ["Once I start a task, stopping partway feels very uncomfortable.", false],
+  ["I forget everyday steps unless I have a checklist or routine.", false],
+  ["Making decisions between options can feel paralyzing.", false],
+  ["I can juggle several tasks at once without much stress.", true],
+  // 9. Masking
+  ["I consciously copy others' expressions or behavior to fit in.", false],
+  ["I feel like I'm \"performing\" a version of myself in social settings.", false],
+  ["I feel like my natural self is well-suited to social situations.", true],
+  ["I've studied how to act \"normal\" the way you'd study a subject.", false],
+  ["I feel exhausted after pretending to be more social than I am.", false],
+  ["I often feel different from others in a way I can't fully explain.", false],
+  ["I prepare \"scripts\" for common social interactions in advance.", false],
+  ["I've been told I'm \"mature,\" \"odd,\" or \"in my own world.\"", false],
+  ["I mask my discomfort so well that people don't realize I'm struggling.", false],
+  ["I only relax fully when I'm alone or with people who \"get\" me.", false],
+  // 10. Thinking Style
+  ["I notice tiny details that others walk right past.", false],
+  ["I prefer clear rules and get frustrated by ambiguity.", false],
+  ["I'm comfortable with things being vague or open-ended.", true],
+  ["I think in very logical, systematic ways.", false],
+  ["I often focus on the parts of something before the whole.", false],
+  ["I like categorizing, listing, and organizing information.", false],
+  ["I find inconsistency or things being \"out of place\" genuinely bothersome.", false],
+  ["I understand systems (how things work) more easily than social dynamics.", false],
+  ["I remember specific facts, dates, or details with unusual accuracy.", false],
+  ["I tend to see the big picture and don't get caught up in details.", true],
+];
+
+const SCALE = ["Strongly agree", "Agree", "Meh / neutral", "Disagree", "Strongly disagree"];
+
+const BANDS = [
+  [0, 100, "Few autistic-associated traits",
+   "Your answers suggest relatively few of the traits this quiz asks about. Most people score somewhere in this range or the next one."],
+  [101, 180, "Some autistic-associated traits",
+   "You share a fair number of traits with autistic experience, but plenty of non-autistic people score here too. Look at the domain breakdown to see where yours concentrate."],
+  [181, 260, "Many autistic-associated traits",
+   "Your answers overlap substantially with commonly reported autistic experiences. If this resonates with how you experience daily life, it may be worth reading more or talking to a professional."],
+  [261, 400, "Very many autistic-associated traits",
+   "You endorsed a large majority of the traits this quiz asks about. Screening-style questionnaires can't diagnose anything, but a result in this range is often what prompts people to seek a formal assessment."],
+];
+
+let current = 0;
+let answers = new Array(QUESTIONS.length).fill(null);
+
+const $ = id => document.getElementById(id);
+
+function startQuiz() {
+  $("intro").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  render();
+}
+
+function render() {
+  const [text] = QUESTIONS[current];
+  $("counter").textContent = `Question ${current + 1} of ${QUESTIONS.length}`;
+  const pct = Math.round((current / QUESTIONS.length) * 100);
+  $("pct").textContent = pct + "%";
+  $("fill").style.width = pct + "%";
+  $("domain").textContent = DOMAINS[Math.floor(current / 10)];
+  $("qtext").textContent = text;
+  $("back").disabled = current === 0;
+
+  const opts = $("opts");
+  opts.innerHTML = "";
+  SCALE.forEach((label, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    if (answers[current] === i) btn.classList.add("selected");
+    btn.onclick = () => select(i);
+    opts.appendChild(btn);
+  });
+}
+
+function select(i) {
+  answers[current] = i;
+  if (current < QUESTIONS.length - 1) {
+    current++;
+    render();
+  } else {
+    showResults();
+  }
+}
+
+function goBack() {
+  if (current > 0) { current--; render(); }
+}
+
+// Forward: Strongly agree = 4 ... Strongly disagree = 0.
+// Reversed items flip that. (Answer index 0 = Strongly agree.)
+function scoreItem(qIndex, answerIndex) {
+  const reversed = QUESTIONS[qIndex][1];
+  const forward = 4 - answerIndex;
+  return reversed ? 4 - forward : forward;
+}
+
+function showResults() {
+  let total = 0;
+  const domainScores = new Array(DOMAINS.length).fill(0);
+  answers.forEach((a, i) => {
+    const s = scoreItem(i, a);
+    total += s;
+    domainScores[Math.floor(i / 10)] += s;
+  });
+
+  $("quiz").classList.add("hidden");
+  $("results").classList.remove("hidden");
+  $("score").textContent = total;
+  $("marker").style.left = (total / 400 * 100) + "%";
+
+  const band = BANDS.find(([lo, hi]) => total >= lo && total <= hi);
+  $("band").textContent = band[2];
+  $("bandtext").textContent = band[3];
+
+  const wrap = $("domains");
+  wrap.innerHTML = "";
+  domainScores.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "domain-row";
+    row.innerHTML =
+      `<div class="label"><span>${DOMAINS[i]}</span><span>${s} / 40</span></div>` +
+      `<div class="track"><div class="fill" style="width:${s / 40 * 100}%"></div></div>`;
+    wrap.appendChild(row);
+  });
+  window.scrollTo({ top: 0 });
+}
+
+function restart() {
+  current = 0;
+  answers.fill(null);
+  $("results").classList.add("hidden");
+  $("intro").classList.remove("hidden");
+  window.scrollTo({ top: 0 });
+}
+</script>
+</body>
+</html>
